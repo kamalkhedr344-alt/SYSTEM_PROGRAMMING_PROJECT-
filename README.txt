@@ -1,62 +1,151 @@
-PROCESS SUPERVISOR & SCHEDULER
-==============================
+# Process Management and CPU Scheduling System
 
-Requirements: Go 1.22.2 or newer and a web browser.
-No third-party Go dependencies.
+A System Programming project written in Go that demonstrates operating system concepts through process management, concurrent execution, CPU scheduling algorithms, and a local web server.
 
-Run on Windows:
-1. Extract this ZIP.
-2. Open CMD or PowerShell inside the project folder.
-3. Run: go run main.go web.go
-4. Open http://127.0.0.1:8080
+## Features
 
-Or build an executable:
-    go build -o supervisor.exe .
-    .\supervisor.exe
+- Create and manage real child processes.
+- Start, stop, and restart workers.
+- Run processes concurrently using goroutines.
+- Support up to 10 worker slots, with up to 10 processes or jobs per slot.
+- Configure restart policies: Never, On Failure, and Always (maximum one automatic restart per process invocation).
+- Simulate successful, failed, or random process exit results.
+- Implement FCFS, SJF, and Priority scheduling.
+- Calculate average waiting and turnaround times.
+- Track job states and execution logs.
+- Protect shared data using mutexes.
+- Support graceful shutdown and automated testing.
 
-Run tests:
-    go test -v
-An old supervisor.exe is deliberately not included because it would not contain the new algorithms.
+## Project Structure
 
-HOW TO DEMONSTRATE
--------------------
-The default worker has three example processes:
-P1: burst 5 seconds, priority 2
-P2: burst 2 seconds, priority 3
-P3: burst 3 seconds, priority 1
+```text
+.
+├── main.go            # Process management and scheduling algorithms
+├── web.go             # Entry point, HTTP server and worker management
+├── scheduler_test.go  # Automated tests
+├── web/               # Static frontend directory expected by the server
+└── README.md          # Project documentation
+```
 
-Choose a scheduling algorithm and press Start.
-FCFS:     P1 -> P2 -> P3
-SJF:      P2 -> P3 -> P1
-Priority: P3 -> P1 -> P2 (lower number means higher priority)
+## Scheduling Algorithms
 
-Each worker has its own ready queue and runs one child process at a time.
-All jobs are submitted together in row order; ties preserve that order.
-Each process is an actual OS child process that simulates its burst using a timer.
-The algorithms control the application's launch order, not the OS CPU scheduler.
-Different workers may run concurrently. Parallel mode preserves original behavior
-(fixed five-second demo bursts; no scheduling).
-The Gantt chart and metrics are ideal planned values for one launch per job
-and zero arrival time; actual process overhead and automatic restarts are excluded.
-Automatic restarts remain within the same job's turn (at most one per child).
-Manual restart repeats the worker's queue with its original settings.
-Stop cancels the running process via the pipe and skips remaining ready jobs.
+| Algorithm | Description |
+|---|---|
+| FCFS | Executes jobs in their original arrival order. |
+| SJF | Executes the job with the shortest burst time first. |
+| Priority | Executes the job with the highest priority first (lower numerical value). |
+| Parallel | Runs processes concurrently instead of using a sequential schedule. |
 
-GO FUNCTION GUIDE
------------------
-main.go:
-fcfs(): FIFO queue copy
-sjf(): stable ascending sort by burst
-priorityScheduling(): stable ascending sort by priority
-makeSchedule(): builds ordered schedule, planned Gantt intervals and metrics
-runScheduled(): dispatches real child processes sequentially and updates job states
-Original functions remain responsible for process creation, concurrency and shutdown.
+FCFS, SJF, and Priority are non-preemptive scheduling demonstrations. Equal burst times or priorities preserve original order. All jobs are assumed to arrive at time zero.
 
-web.go:
-parseJobs(): validates burst and priority inputs
-showSchedule(): returns synchronized JSON snapshot of a worker schedule
-demoAction(): validates selected algorithm and starts a worker
-runSlot(): selects parallel or scheduled execution
+### Scheduling Metrics
 
-Checks: JavaScript syntax checked. Go unit tests supplied; the build/runtime
-must be verified on a computer with the Go compiler installed.
+- Waiting time = Start time − Arrival time
+- Turnaround time = Completion time − Arrival time
+- Average waiting time = Total waiting time / Number of jobs
+- Average turnaround time = Total turnaround time / Number of jobs
+
+The calculated schedule is theoretical and does not include process startup overhead or restart delays.
+
+## System Programming Concepts
+
+| Concept | Implementation |
+|---|---|
+| Process creation | `os/exec` and `cmd.Start()` |
+| Process termination | Graceful shutdown and forced termination if necessary |
+| Inter-process communication | OS pipes |
+| Concurrency | Goroutines |
+| Synchronization | `sync.Mutex` and `sync.WaitGroup` |
+| Cancellation | `context.Context` |
+| Communication between goroutines | Channels |
+| Signal handling | `os/signal` |
+| Process monitoring | `cmd.Wait()` and exit codes |
+| Networking | Go HTTP server |
+
+## Getting Started
+
+### Requirements
+
+- Go installed on your computer.
+- A terminal or command prompt.
+- A web browser for the frontend, if available.
+
+### Run the Project
+
+Open a terminal in the project directory and execute:
+
+```bash
+go run main.go web.go
+```
+
+The server listens at:
+
+```text
+http://127.0.0.1:8080
+```
+
+If the repository includes a Go module, you can also use `go run .`.
+
+The server expects frontend files inside the `web/` directory. If these files are missing, the API remains available but the graphical interface will not be displayed.
+
+Press `Ctrl+C` to shut down the server and cancel active workers.
+
+## HTTP API
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/start?slot=1` | Start a worker slot. |
+| POST | `/stop?slot=1` | Stop a worker slot. |
+| POST | `/restart?slot=1` | Restart a worker slot. |
+| GET | `/status?slot=1` | Retrieve worker status. |
+| GET | `/logs` | Retrieve execution logs. |
+| GET | `/schedule?slot=1` | Retrieve scheduling information in JSON. |
+
+### Example: Start an SJF Schedule
+
+```bash
+curl -X POST 'http://127.0.0.1:8080/start?slot=1' -d 'policy=never&result=success&count=3&algorithm=sjf&burst1=5&priority1=2&burst2=2&priority2=3&burst3=3&priority3=1'
+```
+
+Retrieve the schedule:
+
+```bash
+curl 'http://127.0.0.1:8080/schedule?slot=1'
+```
+
+## Automated Testing
+
+Run the tests using:
+
+```bash
+go test -v main.go web.go scheduler_test.go
+```
+
+Check for data races in the tested execution paths:
+
+```bash
+go test -race main.go web.go scheduler_test.go
+```
+
+The test file verifies:
+
+- Correct scheduling order and timing calculations.
+- Stable ordering for equal burst times and priorities.
+- Cancellation of pending jobs.
+- Burst-time input validation.
+
+The tests are separate from normal application execution and do not cover every feature or HTTP endpoint.
+
+## Technologies Used
+
+- Go (Golang)
+- Go standard library
+- HTTP and JSON
+- Operating system processes and pipes
+- Go testing framework
+
+## Project Objective
+
+The objective of this project is to demonstrate how operating system concepts such as process creation, scheduling, synchronization, concurrency, and process termination can be implemented in a practical application using Go.
+
+This is an educational scheduling demonstration, not a replacement for the operating system's actual CPU scheduler.
