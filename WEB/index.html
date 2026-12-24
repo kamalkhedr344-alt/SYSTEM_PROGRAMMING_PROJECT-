@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Process Supervisor & Scheduler</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/script.js" defer></script>
+</head>
+<body>
+  <main class="panel">
+    <h1>Process Supervisor & Scheduler</h1>
+    <p class="intro">Schedule real demo child processes. Each worker has its own non-preemptive ready queue.</p>
+
+    <form id="batch-form" class="batch">
+      <label class="field" for="worker-count">
+        Number of workers
+        <input id="worker-count" type="number" min="1" max="10"
+               step="1" value="1" required>
+      </label>
+      <button id="start-selected" type="submit">Start selected</button>
+    </form>
+    <p id="batch-message" role="status"></p>
+
+    <div id="workers"></div>
+
+    <section class="logs-panel" aria-labelledby="logs-title">
+      <div class="logs-heading">
+        <div>
+          <h2 id="logs-title">Process activity</h2>
+          <p class="logs-subtitle">Live events from your workers and child processes</p>
+        </div>
+        <span id="log-count" class="log-count">0 events</span>
+      </div>
+
+      <div class="logs-toolbar">
+        <label class="search-field" for="log-search">
+          <span class="sr-only">Search logs</span>
+          <input id="log-search" type="search" placeholder="Search workers, PIDs, or messages…">
+        </label>
+        <label class="filter-field" for="log-filter">
+          <span class="sr-only">Filter log events</span>
+          <select id="log-filter">
+            <option value="all">All events</option>
+            <option value="start">Process started</option>
+            <option value="success" selected>Successful</option>
+            <option value="restart">Restarts</option>
+            <option value="error">Failures / errors</option>
+            <option value="shutdown">Shutdowns</option>
+            <option value="schedule">Scheduling</option>
+          </select>
+        </label>
+      </div>
+
+      <div id="logs" class="logs-list" role="log" aria-live="polite" aria-relevant="additions">
+        <div class="logs-empty">No process events yet. Start a worker to see activity here.</div>
+      </div>
+      <p class="logs-hint">Newest events appear first. The panel updates automatically.</p>
+    </section>
+  </main>
+
+  <template id="worker-template">
+    <section class="worker">
+      <h2></h2>
+      <p>Status: <strong class="status" role="status">Loading…</strong></p>
+
+      <div class="settings">
+        <label class="field">
+          Restart policy
+          <select class="policy" disabled>
+            <option value="never" selected>Never</option>
+            <option value="on-failure">On failure</option>
+            <option value="always">Always</option>
+          </select>
+        </label>
+
+        <label class="field">
+          Demo result
+          <select class="result" disabled>
+            <option value="failure">Failure (exit code 1)</option>
+            <option value="success" selected>Success (exit code 0)</option>
+            <option value="random">Random (each process)</option>
+          </select>
+        </label>
+
+        <label class="field">
+          Processes per worker
+          <input class="proc-count" type="number" min="1" max="10" step="1" value="3" disabled>
+        </label>
+      </div>
+
+      <label class="field scheduler-select">
+        Scheduling algorithm
+        <select class="algorithm" disabled>
+          <option value="fcfs">First Come First Served (FCFS)</option>
+          <option value="sjf">Shortest Job First (SJF)</option>
+          <option value="priority">Priority Scheduling</option>
+          <option value="parallel">Parallel — original supervisor</option>
+        </select>
+      </label>
+      <div class="job-config">
+        <div class="queue-heading"><strong>Ready queue configuration</strong><span>Priority 1 = highest</span></div>
+        <table class="job-table">
+          <thead><tr><th>Process</th><th>Burst (s)</th><th>Priority</th></tr></thead>
+          <tbody class="job-inputs"></tbody>
+        </table>
+        <p class="logs-hint">All processes arrive together; row order breaks ties.</p>
+      </div>
+
+      <div class="actions">
+        <button class="start" type="button" disabled>Start</button>
+        <button class="stop" type="button" disabled>Stop</button>
+        <button class="restart" type="button" disabled>Restart</button>
+      </div>
+
+      <p class="error" role="alert"></p>
+      <section class="schedule-display" hidden>
+        <div class="queue-heading"><strong class="schedule-title"></strong><span>Live status</span></div>
+        <div class="schedule-queue"></div>
+        <div class="timeline-heading">Planned Gantt chart (seconds)</div>
+        <div class="gantt"></div>
+        <div class="schedule-metrics"></div>
+        <p class="logs-hint">Planned times assume one launch per job, no restart or dispatch overhead. Finished means supervision ended, not necessarily success.</p>
+      </section>
+    </section>
+  </template>
+</body>
+</html>
